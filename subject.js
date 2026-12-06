@@ -12,7 +12,7 @@ subject.chapters.forEach(c=>chapter.append(option(c.id,c.title)));updateSub();
 function resourceTitle(r){return r.title||'Untitled material'}
 function render(){
  const terms=search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
- const arr=D.resources.filter(r=>{if(r.subject!==id)return false;const c=ch(r.chapter),sc=subch(c,r.subchapter);const text=[resourceTitle(r),r.title,r.description,r.type,c?.title,sc?.title,...(r.tags||[])].join(' ').toLowerCase();return(type.value==='all'||r.type===type.value)&&(chapter.value==='all'||r.chapter===chapter.value)&&(sub.value==='all'||r.subchapter===sub.value)&&terms.every(t=>text.includes(t))});
+ const arr=D.resources.filter(r=>{if(r.subject!==id)return false;const c=ch(r.chapter),sc=subch(c,r.subchapter);const text=[resourceTitle(r),r.title,r.description,r.type,c?.title,sc?.title,...(r.tags||[])].join(' ').toLowerCase();return(type.value==='all'||r.type===type.value)&&(chapter.value==='all'||r.chapter===chapter.value)&&(sub.value==='all'||r.subchapter===sub.value||(r.subchapters||[]).includes(sub.value))&&terms.every(t=>text.includes(t))});
  results.replaceChildren();count.textContent=arr.length+' resources';$('empty').hidden=arr.length>0;
  arr.forEach(r=>{
   if(r.type==='video'){
