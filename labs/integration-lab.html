@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integration Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,500;1,500&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm classroom lab, same night-sky look as the vectors lab and videos
+   IDEA: see the integral: shaded areas, a solid sweeping round, trapezoids under a curve
+   LAYOUT: graph first on phones, beside the panel on wide screens; panel in light cards */
+:root{color-scheme:dark;--bg:#070b22;--bg2:#10123a;--ink:#eef1ff;--mut:#9aa5d6;--x:#ffcd5f;--y:#5fe6a5;--z:#5fd2ff;--f:#ff73af;--g:#b496ff;--glass:#0d1335d9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 10% -10%,#1d2a6e55,transparent 60%),radial-gradient(900px 500px at 110% 10%,#4b2a7a40,transparent 60%),linear-gradient(180deg,var(--bg),var(--bg2));color:var(--ink);font:16px/1.5 Poppins,"Noto Serif",system-ui,sans-serif;overflow-x:clip;min-height:100vh;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button,input{font-family:inherit}
+.bar{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,#070b22f2,#070b22d9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #ffffff10}
+header{display:flex;align-items:center;gap:10px;padding:10px max(3vw,14px) 6px;max-width:1500px;margin:0 auto}
+.logo{width:34px;height:34px;flex:none;border-radius:10px;background:linear-gradient(145deg,#1f2b70,#121845);border:1px solid #ffffff1a;display:grid;place-items:center}
+.logo svg{width:22px;height:22px}
+h1{margin:0;font-size:clamp(20px,3.4vw,28px);line-height:1;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+h1 span{background:linear-gradient(90deg,var(--x),var(--f));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{margin-left:auto;white-space:nowrap;font-weight:700;font-size:12.5px;padding:6px 12px;border-radius:99px;background:#ffffff0d;border:1px solid #ffffff1f;color:#dfe4ff}
+.modes{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px max(3vw,14px) 10px;max-width:1500px;margin:0 auto}
+.modes::-webkit-scrollbar{display:none}
+.modes button{flex:none;display:flex;align-items:center;gap:7px;height:40px;padding:0 14px 0 10px;border-radius:12px;border:1px solid #ffffff14;background:#ffffff08;color:#c9d0f2;font:600 14px Poppins,sans-serif;cursor:pointer;transition:background .2s,color .2s}
+.modes button svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.modes button:hover{background:#ffffff12;color:#fff}
+.modes button[aria-pressed=true]{background:linear-gradient(135deg,#d9822b,#c2407a);border-color:transparent;color:#fff;box-shadow:0 6px 18px #c2407a55}
+.wrap{display:grid;gap:16px;padding:12px max(3vw,14px) 32px;grid-template-columns:minmax(0,1fr);max-width:1500px;margin:0 auto}
+@media(min-width:960px){.wrap{grid-template-columns:minmax(0,1.45fr) minmax(360px,1fr);align-items:start}.wrap>section{position:sticky;top:112px}}
+.stage{position:relative;height:min(56vh,680px);min-height:330px;border-radius:24px;overflow:hidden;background:radial-gradient(110% 85% at 30% 15%,#1a2766 0%,#0b1131 58%,#080c24 100%);border:1px solid #ffffff14;box-shadow:0 20px 50px #00000066,inset 0 1px 0 #ffffff10;touch-action:none}
+@media(min-width:960px){.stage{height:calc(100vh - 150px);max-height:820px}}
+.stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+#lab3{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.l3{position:absolute;transform:translate(-50%,-50%);font:700 14px Poppins,"Noto Serif",sans-serif;white-space:nowrap;text-shadow:0 1px 4px #000c,0 0 2px #000a}
+.hint{position:absolute;left:12px;top:62px;font:600 12.5px Poppins,sans-serif;color:#dfe4ff;background:var(--glass);border:1px solid #ffffff1a;border-radius:99px;padding:6px 12px;pointer-events:none;transition:opacity .6s,transform .6s}
+.hint.off{opacity:0;transform:translateY(6px)}
+.stagebtn{position:absolute;right:10px;top:10px;display:flex;gap:6px;z-index:2;padding:4px;border-radius:14px;background:var(--glass);border:1px solid #ffffff14}
+.stagebtn button{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;border:0;background:transparent;color:#cfd6ff;cursor:pointer}
+.stagebtn button:hover{background:#ffffff14}
+.stagebtn button[aria-pressed=true]{background:#c2407a;color:#fff}
+.stagebtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.res{position:absolute;left:10px;right:10px;bottom:10px;z-index:2;background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid #ffffff1a;border-radius:16px;padding:10px 14px 10px 18px;font:600 clamp(14px,2.1vw,17px)/1.45 Poppins,"Noto Serif",sans-serif;pointer-events:none;box-shadow:0 8px 24px #0006}
+.res::before{content:"";position:absolute;left:7px;top:10px;bottom:10px;width:4px;border-radius:4px;background:linear-gradient(180deg,var(--x),var(--f))}
+.res:empty{display:none}
+.key{position:absolute;left:10px;bottom:72px;z-index:2;display:grid;gap:3px;padding:8px 10px;border-radius:12px;background:var(--glass);border:1px solid #ffffff14;backdrop-filter:blur(6px);font:600 11.5px/1.3 Poppins,sans-serif;color:#dfe4ff;pointer-events:none;max-width:52%}
+.key:empty{display:none}
+.key i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:7px;vertical-align:-2px}
+.key i.ln{height:4px;border-radius:2px;vertical-align:2px}
+.stage.full{position:fixed;inset:0;height:100dvh;max-height:none;border-radius:0;z-index:50}
+/* maths typesetting */
+.m{font-family:"Noto Serif",serif;font-style:italic}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.92em;line-height:1.15;margin:0 2px}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.fr>span:last-child{padding:0 3px}
+.ov{border-top:1.5px solid currentColor;padding:0 2px}
+.int{display:inline-flex;align-items:center;font-size:1.5em;line-height:1;margin-right:2px;font-style:normal}
+.int .lims{display:inline-flex;flex-direction:column;justify-content:space-between;font-size:.5em;height:2.1em;margin-left:1px;line-height:1}
+.ev{display:inline-flex;align-items:center;white-space:nowrap}
+.ev .bk{font-size:1.5em;line-height:1;font-style:normal}
+.ev .lims{display:inline-flex;flex-direction:column;justify-content:space-between;font-size:.72em;height:2.4em;line-height:1;margin-left:1px}
+sup{font-size:.72em;line-height:0}
+/* panel */
+.panel{--ink:#1a2150;--mut:#66709c;--line:#d7ddf2;--btn:#eef1fb;display:grid;gap:12px;color:var(--ink)}
+.card{background:#f7f8fe;border-radius:20px;padding:16px;box-shadow:0 10px 30px #0000004d,inset 0 1px 0 #fff;display:grid;gap:12px}
+.ch{display:flex;align-items:center;gap:8px;margin:0;font:800 12px Poppins,sans-serif;letter-spacing:.08em;color:#5a6494;text-transform:uppercase}
+.ch::before{content:"";width:8px;height:8px;border-radius:3px;background:linear-gradient(135deg,#d9822b,#c2407a)}
+.seg{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;background:#e9edf9}
+.seg button{flex:1 1 auto;min-height:40px;padding:0 12px;border-radius:10px;border:0;background:transparent;color:#4a5384;font:600 13.5px Poppins,sans-serif;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:#1a2150;box-shadow:0 2px 8px #1a215026}
+.fx{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:16px;background:#fff;border:1.5px solid var(--line);transition:border-color .2s,box-shadow .2s}
+.fx:focus-within{border-color:#c2407a;box-shadow:0 0 0 3px #c2407a22}
+.fx>span{font:500 19px "Noto Serif",serif;font-style:italic;white-space:nowrap}
+.fx input{width:100%;border:0;outline:none;background:transparent;font:600 18px Poppins,sans-serif;color:var(--ink);padding:6px 4px;min-height:40px}
+.fx.bad{border-color:#d4461f}
+.err{font-size:12.5px;color:#d4461f;margin:-6px 0 0 6px;min-height:0}
+.err:empty{display:none}
+.keys{display:flex;flex-wrap:wrap;gap:6px}
+.keys button{min-width:44px;min-height:36px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:#3a4377;font:600 14px "Noto Serif",serif;cursor:pointer}
+.keys button:active{background:var(--btn)}
+.lims2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lims2 label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:14px;background:#fff;border:1.5px solid var(--line);font:500 15px "Noto Serif",serif;font-style:italic}
+.lims2 label:focus-within{border-color:#c2407a}
+.lims2 input{width:100%;border:0;outline:none;background:transparent;font:600 17px Poppins,sans-serif;color:var(--ink);padding:4px;min-height:36px;font-style:normal}
+.lims2.dis{opacity:.55}
+.krow{display:grid;grid-template-columns:auto minmax(0,1fr) 52px;gap:10px;align-items:center;padding:8px 12px;border-radius:14px;background:#fff;border:1.5px solid var(--line);font-weight:600;font-size:14px}
+.krow b{text-align:center;padding:4px 0;border-radius:8px;background:var(--btn)}
+.krow input[type=range]{width:100%;accent-color:#c2407a;height:30px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 12px 0 10px;border-radius:99px;background:#fff;border:1.5px solid var(--line);font:600 13.5px Poppins,sans-serif;color:var(--ink);cursor:pointer;user-select:none}
+.chip:has(input:checked){border-color:#c2407a;background:#fdf0f5}
+.chip input{width:17px;height:17px;accent-color:#c2407a;margin:0}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+details.card{padding:0}
+details.card>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid #5a6494;border-bottom:2px solid #5a6494;transform:rotate(45deg);transition:transform .2s}
+details[open].card>summary::after{transform:rotate(-135deg)}
+details.card .opts{padding:0 16px 16px}
+.presets{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+@media(min-width:960px){.presets{flex-wrap:wrap;overflow:visible}}
+.presets button{flex:none;min-height:40px;padding:4px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:600 12.5px Poppins,sans-serif;cursor:pointer;text-align:left;line-height:1.3}
+.presets button small{display:block;font-weight:600;color:#9a5a10;font-size:10.5px;letter-spacing:.03em}
+.presets button:hover{border-color:#c2407a}
+.out{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 14px;font-size:15.5px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:start;position:relative}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:13px;top:30px;bottom:-14px;width:2px;background:#eee4ec}
+.steps .n{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#d9822b,#c2407a);color:#fff;font-weight:700;font-size:12.5px;display:grid;place-items:center;position:relative;z-index:1}
+.steps .k{font:700 11.5px Poppins,sans-serif;color:var(--mut);letter-spacing:.05em;text-transform:uppercase;margin-bottom:2px}
+.steps .v{line-height:2;overflow-wrap:anywhere}
+.ans{display:inline-block;margin-top:4px;padding:3px 12px;border-radius:10px;background:#fff3db;color:#7a4a00;font-weight:700;border:1px solid #f6dfae;line-height:1.8}
+.concl{margin-top:14px;padding:11px 14px;border-radius:14px;font-weight:600;font-size:14.5px;background:#e6f7ee;color:#0f6a40;border:1px solid #bfe8d1}
+.concl.warn{background:#fff3db;color:#7a4a00;border-color:#f6dfae}
+.concl.bad{background:#fdebe4;color:#a83313;border-color:#f7cbb9}
+.tbl{border-collapse:collapse;width:100%;font-size:14px;margin-top:4px}
+.tbl th,.tbl td{border:1px solid #e1e5f4;padding:5px 8px;text-align:center}
+.tbl th{background:#f2f4fc;font-weight:700;font-size:12.5px}
+.tbl tr.tot td{font-weight:700;background:#fff8ea}
+.note{font-size:13px;color:var(--mut);margin:0;padding:0 2px}
+.c-f{color:#d02a77}.c-g{color:#6d3fd6}.c-x{color:#b26b00}.c-y{color:#13814f}
+footer{max-width:1500px;margin:0 auto;padding:0 max(3vw,14px) 26px;color:#7d88bd;font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="bar">
+<header><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M4 20h17" stroke="#9aa5d6"/><path d="M4 20V3" stroke="#9aa5d6"/><path d="M6 18c3-1 5-9 8-11s4-1 6-1" stroke="#ff73af"/><path d="M9 20v-4M12 20v-8M15 20v-11" stroke="#ffcd5f"/></svg></span><h1>Integration <span>Lab</span></h1><span class="tag">© SirAiman</span></header>
+<nav class="modes" id="modes" aria-label="Topics">
+  <button data-m="area" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20c2-8 6-14 14-14"/><path d="M8 20v-6M11 20v-9M14 20v-11"/></svg>Area</button>
+  <button data-m="between" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18C9 18 13 13 20 4"/><path d="M4 18c6-1 11-4 16-14"/><path d="M4 20h17"/></svg>Between curves</button>
+  <button data-m="volume" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="17" cy="12" rx="3" ry="7"/><path d="M4 12c4 0 8-2 13-7"/><path d="M4 12c4 0 8 2 13 7"/><path d="M2 12h20" stroke-dasharray="2 3"/></svg>Volume</button>
+  <button data-m="trap" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18"/><path d="M4 20v-8l5-4v12M9 8l5-2v14M14 6l6 1v13"/></svg>Trapezoidal rule</button>
+</nav>
+</div>
+<main class="wrap">
+  <section>
+    <div class="stage" id="stage">
+      <canvas id="cv2"></canvas>
+      <div id="three" style="position:absolute;inset:0"></div>
+      <div id="lab3"></div>
+      <div class="key" id="key" aria-label="Colour key"></div>
+      <div class="stagebtn">
+        <button id="replay" aria-label="Replay" title="Replay"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+        <button id="spin" aria-label="Auto-rotate" title="Auto-rotate" aria-pressed="false"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="4"/><path d="M17 6l2.5 2.3L17 10.5"/><path d="M12 3v18"/></svg></button>
+        <button id="resetv" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+        <button id="full" aria-label="Full screen" title="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+      <div class="hint" id="hint">Drag to move · pinch to zoom</div>
+      <div class="res" id="res" aria-live="polite"></div>
+    </div>
+  </section>
+  <aside class="panel">
+    <div class="card">
+      <p class="ch" id="labIn">Your region</p>
+      <div class="seg" id="varSeg"><button data-v="x" aria-pressed="true">y = f(x)</button><button data-v="y" aria-pressed="false">x = g(y)</button></div>
+      <div class="seg" id="kindSeg"><button data-k="disc" aria-pressed="true">One curve</button><button data-k="washer" aria-pressed="false">Two curves</button></div>
+      <label class="fx" id="fRow"><span id="fLab">y =</span><input id="fIn" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text"></label>
+      <p class="err" id="fErr"></p>
+      <label class="fx" id="gRow"><span id="gLab">y =</span><input id="gIn" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <p class="err" id="gErr"></p>
+      <div class="keys" id="keys"></div>
+      <label class="chip" id="autoRow"><input type="checkbox" id="autoChk" checked>Limits from the points of intersection</label>
+      <div class="lims2" id="limRow"><label><span><span id="vA">x</span> from</span><input id="aIn" autocomplete="off"></label><label><span>to</span><input id="bIn" autocomplete="off"></label></div>
+      <p class="err" id="limErr"></p>
+      <div class="krow" id="nRow"><span>strips n</span><input type="range" id="nIn" min="1" max="20" step="1" value="4"><b id="nv">4</b></div>
+      <div class="krow" id="sweepRow"><span>rotate</span><input type="range" id="swIn" min="0" max="360" step="1" value="360"><b id="swv">360°</b></div>
+      <div class="krow" id="sliceRow"><span>slice</span><input type="range" id="slIn" min="0" max="1" step="0.01" value="0.5"><b id="slv">·</b></div>
+      <p class="note" id="tip">Type powers with ^, e.g. x^2. You can use sqrt( ), sin, cos, tan, ln, e^x and pi.</p>
+    </div>
+    <div class="card"><p class="ch">Examples from the notes</p><div class="presets" id="presets"></div></div>
+    <div class="card"><p class="ch">Working</p><div class="out" id="out" aria-live="polite"></div></div>
+    <details class="card"><summary class="ch">Display options</summary><div class="opts" id="opts"></div></details>
+  </aside>
+</main>
+<footer>Integration Lab · SM025 Chapter 2 Integration · © SirAiman</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// ---------- expression parser ----------
+// grammar: expr := term (+|- term)* ; term := unary ((*|/|implicit) unary)* ; unary := (+|-) unary | power ; power := atom (^ unary)?
+const FUNCS = {sin: Math.sin, cos: Math.cos, tan: Math.tan, sqrt: Math.sqrt, ln: Math.log, log: Math.log10, exp: Math.exp, abs: Math.abs, sec: x => 1 / Math.cos(x), cosec: x => 1 / Math.sin(x), csc: x => 1 / Math.sin(x), cot: x => 1 / Math.tan(x)};
+function tokenize(src, v){
+  const s = src.replace(/\s+/g, '').replace(/√/g, 'sqrt').replace(/π/g, 'pi').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/²/g, '^2').replace(/³/g, '^3').replace(/\*\*/g, '^');
+  const T = []; let i = 0;
+  while (i < s.length){
+    const c = s[i];
+    if (/[0-9.]/.test(c)){ let j = i; while (j < s.length && /[0-9.]/.test(s[j])) j++; const n = parseFloat(s.slice(i, j)); if (!isFinite(n)) throw 'bad number'; T.push({t:'num', v:n}); i = j; continue; }
+    if (/[a-z]/i.test(c)){
+      let j = i; while (j < s.length && /[a-z]/i.test(s[j])) j++;
+      let w = s.slice(i, j).toLowerCase();
+      // split words: functions, pi, e, the variable
+      while (w.length){
+        const f = ['cosec', 'sqrt', 'sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'exp', 'abs', 'log', 'ln'].find(k => w.startsWith(k));
+        if (f){ T.push({t:'fn', v:f}); w = w.slice(f.length); continue; }
+        if (w.startsWith('pi')){ T.push({t:'num', v:Math.PI, pi:1}); w = w.slice(2); continue; }
+        if (w[0] === 'e'){ T.push({t:'e'}); w = w.slice(1); continue; }
+        if (w[0] === v){ T.push({t:'var'}); w = w.slice(1); continue; }
+        throw 'unknown "' + w[0] + '"';
+      }
+      i = j; continue;
+    }
+    if ('+-*/^()'.includes(c)){ T.push({t:c}); i++; continue; }
+    throw 'unexpected "' + c + '"';
+  }
+  return T;
+}
+function parse(src, v){
+  const T = tokenize(src, v); let p = 0;
+  const peek = () => T[p], eat = t => { if (!T[p] || T[p].t !== t) throw 'expected ' + t; return T[p++]; };
+  const startsAtom = k => k && (k.t === 'num' || k.t === 'var' || k.t === 'fn' || k.t === 'e' || k.t === '(');
+  function expr(){ let n = term(); while (peek() && (peek().t === '+' || peek().t === '-')){ const o = T[p++].t; n = {op:o, a:n, b:term()}; } return n; }
+  function term(){ let n = unary(); for (;;){ const k = peek(); if (k && (k.t === '*' || k.t === '/')){ p++; n = {op:k.t, a:n, b:unary()}; } else if (startsAtom(k)){ n = {op:'*', a:n, b:power(), imp:1}; } else break; } return n; }
+  function unary(){ const k = peek(); if (k && k.t === '-'){ p++; return {op:'neg', a:unary()}; } if (k && k.t === '+'){ p++; return unary(); } return power(); }
+  function power(){ const a = atom(); if (peek() && peek().t === '^'){ p++; return {op:'^', a, b:unary()}; } return a; }
+  function atom(){
+    const k = T[p++]; if (!k) throw 'unexpected end';
+    if (k.t === 'num') return {num:k.v, pi:k.pi};
+    if (k.t === 'var') return {v:1};
+    if (k.t === 'e'){ if (peek() && peek().t === '^'){ p++; return {fn:'exp', a:unary(), ePow:1}; } return {num:Math.E, isE:1}; }
+    if (k.t === '('){ const n = expr(); eat(')'); return {par:n}; }
+    if (k.t === 'fn'){
+      let pw = null; if (peek() && peek().t === '^'){ p++; pw = atom(); } // sin^2 x
+      const a = (peek() && peek().t === '(') ? (p++, (() => { const n = expr(); eat(')'); return {par:n}; })()) : power();
+      const n = {fn:k.v, a}; return pw ? {op:'^', a:n, b:pw} : n;
+    }
+    throw 'unexpected ' + k.t;
+  }
+  const n = expr(); if (p < T.length) throw 'unexpected ' + T[p].t; return n;
+}
+function evalN(n, x){
+  if (n.num !== undefined) return n.num;
+  if (n.v) return x;
+  if (n.par) return evalN(n.par, x);
+  if (n.fn) return FUNCS[n.fn](evalN(n.a, x));
+  const a = evalN(n.a, x);
+  switch (n.op){
+    case 'neg': return -a;
+    case '+': return a + evalN(n.b, x);
+    case '-': return a - evalN(n.b, x);
+    case '*': return a * evalN(n.b, x);
+    case '/': return a / evalN(n.b, x);
+    case '^': { const b = evalN(n.b, x); if (a < 0 && Math.abs(b - Math.round(b)) > 1e-12){ const q = frac(b); if (q && q[1] % 2 === 1) return (q[0] % 2 ? -1 : 1) * Math.pow(-a, b); return NaN; } return Math.pow(a, b); }
+  }
+  return NaN;
+}
+function compile(src, v){ const ast = parse(src, v); return {ast, f: x => evalN(ast, x), html: toHTML(ast, v)}; }
+// pretty HTML of an expression
+function toHTML(n, v, ctx){
+  if (n.num !== undefined) return n.pi ? 'π' : n.isE ? 'e' : fmtNum(n.num);
+  if (n.v) return v;
+  if (n.par) return '(' + toHTML(n.par, v) + ')';
+  if (n.fn){
+    if (n.fn === 'sqrt') return '√<span class="ov">' + toHTML(n.a.par || n.a, v) + '</span>';
+    if (n.fn === 'exp' && n.ePow) return 'e<sup>' + toHTML(n.a.par || n.a, v) + '</sup>';
+    const inner = toHTML(n.a.par || n.a, v);
+    return n.fn + (n.a.par || /[+\-]/.test(inner) ? '(' + inner + ')' : ' ' + inner);
+  }
+  switch (n.op){
+    case 'neg': return '−' + toHTML(n.a, v);
+    case '+': return toHTML(n.a, v) + ' + ' + toHTML(n.b, v);
+    case '-': return toHTML(n.a, v) + ' − ' + toHTML(n.b, v);
+    case '*': { const A = toHTML(n.a, v), B = toHTML(n.b, v); return (n.imp || /^[a-zπ√(e]/.test(B) && /[0-9)πe]$/.test(A)) && !/^[0-9]/.test(B) ? A + B : A + '·' + B; }
+    case '/': return '<span class="fr"><span>' + toHTML(n.a.par || n.a, v) + '</span><span>' + toHTML(n.b.par || n.b, v) + '</span></span>';
+    case '^': return toHTML(n.a, v) + '<sup>' + toHTML(n.b.par || n.b, v) + '</sup>';
+  }
+  return '?';
+}
+// ---------- numbers ----------
+function frac(x, maxQ = 400){
+  if (!isFinite(x)) return null;
+  const s = x < 0 ? -1 : 1; x = Math.abs(x);
+  let h1 = 1, h0 = 0, k1 = 0, k0 = 1, b = x;
+  for (let i = 0; i < 30; i++){
+    const a = Math.floor(b); [h1, h0] = [a * h1 + h0, h1]; [k1, k0] = [a * k1 + k0, k1];
+    if (k1 > maxQ) break;
+    if (Math.abs(h1 / k1 - x) < 1e-9 * Math.max(1, x)) return [s * h1, k1];
+    const r = b - a; if (r < 1e-12) break; b = 1 / r;
+  }
+  return null;
+}
+function fmtNum(x, dp = 4){ if (!isFinite(x)) return '?'; const r = Math.round(x * 1e6) / 1e6; if (Math.abs(r - Math.round(r)) < 1e-9) return String(Math.round(r)).replace('-', '−'); return (+x.toFixed(dp)).toString().replace('-', '−'); }
+function fracHTML(x, opt = {}){
+  const q = frac(x);
+  if (!q) return fmtNum(x, opt.dp || 4);
+  const [p, d] = q; if (d === 1) return String(p).replace('-', '−') + (opt.pi ? 'π' : '');
+  return (p < 0 ? '−' : '') + '<span class="fr"><span>' + Math.abs(p) + (opt.pi ? 'π' : '') + '</span><span>' + d + '</span></span>';
+}
+function isNice(x){ return !!frac(x); }
+function numParse(s){ try { const n = parse(String(s), 'x'); const v = evalN(n, NaN); return isFinite(v) ? {v, html: toHTML(n, 'x')} : null; } catch (e) { return null; } }
+// ---------- generalized polynomials: {exp: coef} ----------
+function gpConst(c){ return {0: c}; }
+function gpAdd(A, B, s = 1){ const R = {...A}; for (const k in B){ R[k] = (R[k] || 0) + s * B[k]; } return gpClean(R); }
+function gpClean(R){ for (const k in R) if (Math.abs(R[k]) < 1e-12) delete R[k]; return R; }
+function gpMul(A, B){ const R = {}; for (const i in A) for (const j in B){ const k = String(+(+i + +j).toFixed(9)); R[k] = (R[k] || 0) + A[i] * B[j]; } return gpClean(R); }
+function gpPow(A, e){
+  const keys = Object.keys(A);
+  if (keys.length === 0) return e > 0 ? {} : null;
+  if (keys.length === 1){ const k = +keys[0], c = A[keys[0]]; if (c < 0 && Math.abs(e - Math.round(e)) > 1e-12) return null; const R = {}; R[String(+(k * e).toFixed(9))] = Math.pow(c, e); return R; }
+  if (e >= 0 && Math.abs(e - Math.round(e)) < 1e-12 && e <= 8){ let R = gpConst(1); for (let i = 0; i < Math.round(e); i++) R = gpMul(R, A); return R; }
+  return null;
+}
+function toGP(n){
+  if (n.num !== undefined) return gpConst(n.num);
+  if (n.v) return {1: 1};
+  if (n.par) return toGP(n.par);
+  if (n.fn){ if (n.fn === 'sqrt'){ const A = toGP(n.a); return A ? gpPow(A, .5) : null; } return null; }
+  if (n.op === 'neg'){ const A = toGP(n.a); return A ? gpAdd({}, A, -1) : null; }
+  const A = toGP(n.a), B = n.op === '^' ? null : toGP(n.b);
+  if (n.op === '^'){ if (!A) return null; const Bn = toGP(n.b); if (!Bn) return null; const ks = Object.keys(Bn); if (ks.length > 1 || (ks.length === 1 && ks[0] !== '0')) return null; return gpPow(A, ks.length ? Bn[0] : 0); }
+  if (!A || !B) return null;
+  if (n.op === '+') return gpAdd(A, B); if (n.op === '-') return gpAdd(A, B, -1);
+  if (n.op === '*') return gpMul(A, B);
+  if (n.op === '/'){ const ks = Object.keys(B); if (ks.length !== 1) return null; const inv = {}; inv[String(-(+ks[0]))] = 1 / B[ks[0]]; return gpMul(A, inv); }
+  return null;
+}
+function gpHTML(A, v){
+  const ks = Object.keys(A).map(Number).sort((a, b) => b - a); if (!ks.length) return '0';
+  return ks.map((k, i) => {
+    const c = A[String(k)] ?? A[k]; const neg = c < 0, ac = Math.abs(c);
+    const coef = (Math.abs(ac - 1) < 1e-12 && k !== 0) ? '' : fracHTML(ac);
+    const ex = k === 0 ? '' : k === 1 ? v : v + '<sup>' + fracHTML(k).replace(/<span class="fr"><span>(\d+)<\/span><span>(\d+)<\/span><\/span>/, '$1/$2') + '</sup>';
+    return (i === 0 ? (neg ? '−' : '') : (neg ? ' − ' : ' + ')) + coef + ex;
+  }).join('');
+}
+function gpInt(A){ const R = {}; for (const k in A){ const e = +k + 1; if (Math.abs(e) < 1e-12) return null; R[String(+e.toFixed(9))] = A[k] / e; } return R; }
+function gpEval(A, x){ let s = 0; for (const k in A){ const e = +k; s += A[k] * (e === 0 ? 1 : Math.pow(x, e)); } return s; }
+// ---------- numeric integration (composite Simpson, avoids endpoints blowing up) ----------
+function simpson(f, a, b, n = 2000){
+  if (a === b) return 0; const h = (b - a) / n; let s = 0, bad = false;
+  const F = x => { let y = f(x); if (!isFinite(y)) { y = f(x + h * 1e-6 * Math.sign(b - a || 1)); if (!isFinite(y)) bad = true; } return y; };
+  for (let i = 0; i <= n; i++){ const x = a + i * h, w = (i === 0 || i === n) ? 1 : (i % 2 ? 4 : 2); s += w * F(x); }
+  const r = s * h / 3; return bad ? NaN : r;
+}
+function roots(f, lo, hi, N = 4000){
+  const R = []; let px = lo, py = f(lo);
+  for (let i = 1; i <= N; i++){
+    const x = lo + (hi - lo) * i / N, y = f(x);
+    if (isFinite(py) && isFinite(y)){
+      if (py === 0) { if (!R.length || Math.abs(R[R.length - 1] - px) > 1e-6) R.push(px); }
+      else if (py * y < 0){ let a = px, b = x, fa = py; for (let k = 0; k < 60; k++){ const m = (a + b) / 2, fm = f(m); if (fa * fm <= 0) b = m; else { a = m; fa = fm; } } const r = (a + b) / 2; if (Math.abs(f(r)) < 1e-6) R.push(r); }
+    }
+    px = x; py = y;
+  }
+  if (isFinite(py) && Math.abs(py) < 1e-12 && (!R.length || Math.abs(R[R.length - 1] - px) > 1e-6)) R.push(px);
+  return R.map(r => { const q = frac(r, 60); return q ? q[0] / q[1] : r; });
+}
+
+(() => {
+const $ = id => document.getElementById(id);
+const C = {f:'#ff73af', g:'#b496ff', reg:'#ffcd5f', neg:'#ff7a59', tr:'#5fd2ff', ax:'#8b96c8', grid:'#2a3470', x:'#ffcd5f', y:'#5fe6a5', z:'#5fd2ff'};
+// ---------- state ----------
+let mode = 'area';
+const S = {
+  area:{v:'x', f:'x^2', a:'1', b:'2'},
+  between:{v:'x', f:'sqrt(x)', g:'x^2', a:'0', b:'1', auto:true},
+  volume:{v:'x', kind:'disc', f:'x^2', g:'sqrt(x)', a:'1', b:'2', auto:true},
+  trap:{f:'ln(x)', a:'2', b:'6', n:4}
+};
+const opt = {see:false, grid:true, strip:true, pts:true, region:true, slice:true, rings:true, ylab:true, exact:false};
+const OPTS = {area:[['grid','Grid'],['strip','Thin strip'],['pts','Labels']], between:[['grid','Grid'],['strip','Thin strip'],['pts','Points of intersection']], volume:[['see','See-through solid'],['region','Flat region'],['slice','Slice (disc / washer)'],['rings','Rings on the solid'],['pts','Labels']], trap:[['grid','Grid'],['ylab','Ordinate labels'],['exact','Shade the exact area']]};
+const PRE = {
+  area:[
+    {t:'Example 3', d:'y = x², x = 1 to 2', s:{v:'x', f:'x^2', a:'1', b:'2'}},
+    {t:'Example 4', d:'x = y², y = 0 to 2', s:{v:'y', f:'y^2', a:'0', b:'2'}},
+    {t:'Below the x-axis', d:'y = x² − 4, x = 0 to 2', s:{v:'x', f:'x^2-4', a:'0', b:'2'}},
+    {t:'Crosses the axis', d:'y = x³, x = −1 to 2', s:{v:'x', f:'x^3', a:'-1', b:'2'}},
+    {t:'Trig curve', d:'y = sin x, x = 0 to π', s:{v:'x', f:'sin(x)', a:'0', b:'pi'}}],
+  between:[
+    {t:'Example 5', d:'y = x² and y = √x', s:{v:'x', f:'sqrt(x)', g:'x^2', a:'0', b:'1', auto:true}},
+    {t:'Example 6', d:'x = y² and y = 2 − x', s:{v:'y', f:'2-y', g:'y^2', a:'-2', b:'1', auto:true}},
+    {t:'Line and curve', d:'y = 2x and y = x²', s:{v:'x', f:'2x', g:'x^2', a:'0', b:'2', auto:true}},
+    {t:'Two parabolas', d:'y = 8 − x² and y = x²', s:{v:'x', f:'8-x^2', g:'x^2', a:'-2', b:'2', auto:true}}],
+  volume:[
+    {t:'Example 1', d:'y = x², x = 1 to 2, about x-axis', s:{v:'x', kind:'disc', f:'x^2', a:'1', b:'2'}},
+    {t:'Exercise 1', d:'y = x² + 1, x = 2 to 3, about x-axis', s:{v:'x', kind:'disc', f:'x^2+1', a:'2', b:'3'}},
+    {t:'Example 2', d:'x = y², y = 0 to 2, about y-axis', s:{v:'y', kind:'disc', f:'y^2', a:'0', b:'2'}},
+    {t:'Exercise 2', d:'x = y² − 1, y = 0 to 2, about y-axis', s:{v:'y', kind:'disc', f:'y^2-1', a:'0', b:'2'}},
+    {t:'Example 3', d:'y = x² and y = √x, about x-axis', s:{v:'x', kind:'washer', f:'sqrt(x)', g:'x^2', a:'0', b:'1', auto:true}},
+    {t:'Exercise 3', d:'y = x²/2 and y = √(2x), about x-axis', s:{v:'x', kind:'washer', f:'sqrt(2x)', g:'x^2/2', a:'0', b:'2', auto:true}},
+    {t:'Example 4', d:'x = 3 − 2y² and x = y², about y-axis', s:{v:'y', kind:'washer', f:'3-2y^2', g:'y^2', a:'-1', b:'1', auto:true}},
+    {t:'Example 5', d:'x = y² and y = 2 − x, about y-axis', s:{v:'y', kind:'washer', f:'2-y', g:'y^2', a:'-2', b:'1', auto:true}},
+    {t:'Exercise 5', d:'x = y² and x = 6 − y, about y-axis', s:{v:'y', kind:'washer', f:'6-y', g:'y^2', a:'-3', b:'2', auto:true}}],
+  trap:[
+    {t:'Example 1', d:'∫ ln x dx, 2 to 6, 4 strips', s:{f:'ln(x)', a:'2', b:'6', n:4}},
+    {t:'Example 2', d:'∫ √(1 + x) dx, 3 to 5, 4 strips', s:{f:'sqrt(1+x)', a:'3', b:'5', n:4}},
+    {t:'Example 3', d:'∫ sin x dx, 0 to π, 5 ordinates', s:{f:'sin(x)', a:'0', b:'pi', n:4}},
+    {t:'Try more strips', d:'∫ x² dx, 0 to 2', s:{f:'x^2', a:'0', b:'2', n:2}}]
+};
+// ---------- helpers for working ----------
+const INT = (a, b) => '<span class="int">∫<span class="lims"><span>' + b + '</span><span>' + a + '</span></span></span>';
+const EV = (inner, a, b) => '<span class="ev"><span class="bk">[</span> ' + inner + ' <span class="bk">]</span><span class="lims"><span>' + b + '</span><span>' + a + '</span></span></span>';
+const M = s => '<span class="m">' + s + '</span>';
+let steps = [];
+const st = (k, v, ans) => steps.push('<li><span class="n">' + (steps.length + 1) + '</span><div><div class="k">' + k + '</div><div class="v">' + v + (ans ? '<br><span class="ans">' + ans + '</span>' : '') + '</div></div></li>');
+const valHTML = (x, pi) => { const q = frac(x); return q ? fracHTML(x, {pi}) : (pi ? fmtNum(x) + 'π' : fmtNum(x)); };
+const approx = x => (Math.abs(x - Math.round(x)) < 1e-9 ? '' : ' ≈ ' + x.toFixed(4));
+function lim(s){ return numParse(s); }
+function plainExpr(s){ return s.replace(/\*/g, '').replace(/sqrt/g, '√').replace(/pi/g, 'π').replace(/\^2/g, '²').replace(/\^3/g, '³'); }
+// ---------- model ----------
+let model = null;
+function compute(){
+  const s = S[mode]; const v = mode === 'trap' ? 'x' : s.v;
+  const err = {};
+  let F = null, G = null;
+  try { F = compile(s.f, v); } catch (e) { err.f = 'Check this: ' + e; }
+  const two = mode === 'between' || (mode === 'volume' && s.kind === 'washer');
+  if (two){ try { G = compile(s.g, v); } catch (e) { err.g = 'Check this: ' + e; } }
+  let A = lim(s.a), B = lim(s.b);
+  const m = {mode, v, F, G, two, err, s};
+  if (F && two && G && s.auto){
+    const R = roots(x => F.f(x) - G.f(x), -20, 20);
+    m.roots = R;
+    if (R.length >= 2){ A = {v:R[0], html:valHTML(R[0])}; B = {v:R[R.length - 1], html:valHTML(R[R.length - 1])}; if (R.length > 2){ A = {v:R[0], html:valHTML(R[0])}; B = {v:R[1], html:valHTML(R[1])}; } }
+    else err.lim = 'These curves meet at fewer than two points, so type the limits yourself.';
+  }
+  if (!A || !B) err.lim = err.lim || 'Limits must be numbers, e.g. 0, 2, pi/2.';
+  else if (!(B.v > A.v)) err.lim = 'The upper limit must be bigger than the lower limit.';
+  m.A = A; m.B = B;
+  if (Object.keys(err).length || !F || (two && !G)) { m.bad = true; return m; }
+  const a = A.v, b = B.v; m.a = a; m.b = b;
+  const fa = F.f((a + b) / 2); if (!isFinite(fa) && !isFinite(F.f(a + (b - a) * .3))) { err.f = 'This curve is not defined between the limits.'; m.bad = true; return m; }
+  steps = [];
+  if (mode === 'area') workArea(m); else if (mode === 'between') workBetween(m); else if (mode === 'volume') workVolume(m); else workTrap(m);
+  m.steps = steps.slice();
+  return m;
+}
+// exact (or numeric) definite integral of an AST-backed function or GP
+function defint(gp, f, a, b, A, B, v, pi){
+  // returns {val, lines:[...]} lines = html strings after the integral line
+  const out = {val:NaN, lines:[]};
+  if (gp){
+    const P = gpInt(gp);
+    if (P){
+      const Fb = gpEval(P, b), Fa = gpEval(P, a), val = Fb - Fa;
+      const pre = pi ? 'π' : '';
+      out.lines.push('= ' + pre + EV(gpHTML(P, v), A.html, B.html));
+      out.lines.push('= ' + pre + '[ (' + valHTML(Fb) + ') − (' + valHTML(Fa) + ') ]');
+      out.val = val; out.exact = isNice(val);
+      return out;
+    }
+  }
+  out.val = simpson(f, a, b); out.numeric = true;
+  return out;
+}
+function workArea(m){
+  const {F, v, a, b, A, B} = m; const dv = 'd' + v, other = v === 'x' ? 'y' : 'x', axis = v + '-axis';
+  const otherAxis = v === 'x' ? 'x-axis' : 'y-axis';
+  const R = roots(F.f, a, b).filter(r => r > a + 1e-9 && r < b - 1e-9);
+  const cuts = [a, ...R, b]; const pieces = [];
+  for (let i = 0; i < cuts.length - 1; i++){ const lo = cuts[i], hi = cuts[i + 1], mid = F.f((lo + hi) / 2); pieces.push({lo, hi, sign: mid >= 0 ? 1 : -1}); }
+  m.pieces = pieces;
+  const gp = toGP(F.ast);
+  st('The region', 'Bounded by ' + M(other + ' = ') + F.html + ', ' + M(v + ' = ') + A.html + ', ' + M(v + ' = ') + B.html + ' and the ' + otherAxis + '.');
+  st('Formula', 'Area = ' + INT(M(v === 'x' ? 'a' : 'c'), M(v === 'x' ? 'b' : 'd')) + M(' ' + other + ' ' + dv) + (pieces.some(p => p.sign < 0) ? '<br><small>A part below the axis gives a negative value, so we take its absolute value. Area is always positive.</small>' : ''));
+  let total = 0, exact = true;
+  pieces.forEach((p, i) => {
+    const Ah = {html:valHTML(p.lo)}, Bh = {html:valHTML(p.hi)};
+    const r = defint(gp, F.f, p.lo, p.hi, i ? Ah : A, i === pieces.length - 1 ? B : Bh, v, false);
+    exact = exact && !r.numeric && r.exact; p.val = r.val; total += Math.abs(r.val);
+    const lines = [INT(i ? Ah.html : A.html, i === pieces.length - 1 ? B.html : Bh.html) + ' ' + F.html + ' ' + M(dv), ...r.lines];
+    st(pieces.length > 1 ? 'Part ' + (i + 1) + (p.sign < 0 ? ' (below the axis)' : ' (above the axis)') : 'Integrate', lines.join('<br>'), '= ' + (r.numeric ? fmtNum(r.val) + ' (numerical)' : valHTML(r.val) + approx(r.val)));
+  });
+  if (pieces.length > 1) st('Add the areas', pieces.map(p => '|' + valHTML(p.val) + '|').join(' + '), '= ' + valHTML(total) + approx(total));
+  m.val = total;
+  m.res = 'Area = ' + (exact ? valHTML(total) + approx(total) : fmtNum(total)) + ' unit²';
+  m.concl = 'The area of the region is ' + (exact ? valHTML(total) : fmtNum(total)) + ' unit².';
+}
+function workBetween(m){
+  const {F, G, v, a, b, A, B} = m; const dv = 'd' + v, other = v === 'x' ? 'y' : 'x';
+  const top = v === 'x' ? 'upper' : 'right', bot = v === 'x' ? 'lower' : 'left';
+  if (m.s.auto && m.roots) st('Points of intersection', F.html + ' = ' + G.html + '<br>' + M(v) + ' = ' + m.roots.map(r => valHTML(r)).join(', '), M(v) + ' = ' + A.html + ' and ' + M(v) + ' = ' + B.html);
+  const R = roots(x => F.f(x) - G.f(x), a, b).filter(r => r > a + 1e-9 && r < b - 1e-9);
+  const cuts = [a, ...R, b], pieces = [];
+  for (let i = 0; i < cuts.length - 1; i++){ const lo = cuts[i], hi = cuts[i + 1], mid = (lo + hi) / 2; pieces.push({lo, hi, fTop: F.f(mid) >= G.f(mid)}); }
+  m.pieces = pieces;
+  let total = 0, exact = true;
+  pieces.forEach((p, i) => {
+    const T = p.fTop ? F : G, Bt = p.fTop ? G : F;
+    const gp = (() => { const x = toGP(T.ast), y = toGP(Bt.ast); return x && y ? gpAdd(x, y, -1) : null; })();
+    const Ah = {html:valHTML(p.lo)}, Bh = {html:valHTML(p.hi)};
+    if (i === 0) st('Which curve is on top?', 'Between ' + M(v) + ' = ' + Ah.html + ' and ' + Bh.html + ', the ' + top + ' curve is ' + M(other + ' = ') + T.html + ' and the ' + bot + ' curve is ' + M(other + ' = ') + Bt.html + '.');
+    const r = defint(gp, x => T.f(x) - Bt.f(x), p.lo, p.hi, Ah, Bh, v, false);
+    exact = exact && !r.numeric && r.exact; total += Math.abs(r.val); p.val = r.val;
+    const L = ['Area = ' + INT(Ah.html, Bh.html) + ' (' + M(other + '<sub>' + (v === 'x' ? 'upper' : 'right') + '</sub>') + ' − ' + M(other + '<sub>' + (v === 'x' ? 'lower' : 'left') + '</sub>') + ') ' + M(dv),
+      '= ' + INT(Ah.html, Bh.html) + ' [ (' + T.html + ') − (' + Bt.html + ') ] ' + M(dv)];
+    if (gp) L.push('= ' + INT(Ah.html, Bh.html) + ' (' + gpHTML(gp, v) + ') ' + M(dv));
+    st(pieces.length > 1 ? 'Part ' + (i + 1) : 'Integrate', L.concat(r.lines).join('<br>'), '= ' + (r.numeric ? fmtNum(r.val) + ' (numerical)' : valHTML(r.val) + approx(r.val)));
+  });
+  if (pieces.length > 1) st('Add the parts', pieces.map(p => valHTML(Math.abs(p.val))).join(' + '), '= ' + valHTML(total));
+  m.val = total;
+  m.res = 'Area = ' + (exact ? valHTML(total) + approx(total) : fmtNum(total)) + ' unit²';
+  m.concl = 'The area between the curves is ' + (exact ? valHTML(total) : fmtNum(total)) + ' unit².';
+}
+function workVolume(m){
+  const {F, G, v, a, b, A, B, two} = m; const dv = 'd' + v, other = v === 'x' ? 'y' : 'x', axis = v === 'x' ? 'x-axis' : 'y-axis';
+  if (!two){
+    const gp0 = toGP(F.ast), gp = gp0 ? gpMul(gp0, gp0) : null;
+    st('The region', 'Bounded by ' + M(other + ' = ') + F.html + ', ' + M(v + ' = ') + A.html + ', ' + M(v + ' = ') + B.html + ' and the ' + axis + ', rotated 360° about the ' + axis + '.');
+    st('Formula (discs)', 'Volume = π' + INT(M(v === 'x' ? 'a' : 'c'), M(v === 'x' ? 'b' : 'd')) + M(other + '<sup>2</sup> ' + dv) + '<br><small>Each thin slice is a disc of radius ' + M(other) + ', so its volume is π' + M(other) + '<sup>2</sup>δ' + M(v) + '.</small>');
+    const L = ['Volume = π' + INT(A.html, B.html) + ' (' + F.html + ')<sup>2</sup> ' + M(dv)];
+    if (gp) L.push('= π' + INT(A.html, B.html) + ' (' + gpHTML(gp, v) + ') ' + M(dv));
+    const r = defint(gp, x => F.f(x) ** 2, a, b, A, B, v, true);
+    st('Integrate', L.concat(r.lines).join('<br>'), '= ' + (r.numeric ? fmtNum(r.val) + 'π' : valHTML(r.val, true)) + ' ≈ ' + (Math.PI * r.val).toFixed(4));
+    m.val = Math.PI * r.val; m.k = r.val; m.exact = !r.numeric && r.exact;
+    m.outer = F; m.inner = null; m.lo = a; m.hi = b;
+  } else {
+    if (m.s.auto && m.roots) st('Points of intersection', F.html + ' = ' + G.html + '<br>' + M(v) + ' = ' + m.roots.map(r => valHTML(r)).join(', '), M(v) + ' = ' + A.html + ' and ' + M(v) + ' = ' + B.html);
+    const mid = (a + b) / 2; const outF = Math.abs(F.f(mid)) >= Math.abs(G.f(mid));
+    const O = outF ? F : G, I = outF ? G : F; m.outer = O; m.inner = I; m.lo = a; m.hi = b;
+    st('Outer and inner radius', 'The curve further from the ' + axis + ' is the outer radius ' + M(other + '<sub>1</sub> = ') + O.html + '.<br>The nearer one is the inner radius ' + M(other + '<sub>2</sub> = ') + I.html + '.');
+    st('Formula (washers)', 'Volume = π' + INT(M(v === 'x' ? 'a' : 'c'), M(v === 'x' ? 'b' : 'd')) + ' (' + M(other + '<sub>1</sub><sup>2</sup>') + ' − ' + M(other + '<sub>2</sub><sup>2</sup>') + ') ' + M(dv) + '<br><small>Each thin slice is a washer: a disc with a hole in the middle.</small>');
+    const go = toGP(O.ast), gi = toGP(I.ast); const gp = go && gi ? gpAdd(gpMul(go, go), gpMul(gi, gi), -1) : null;
+    const L = ['Volume = π' + INT(A.html, B.html) + ' [ (' + O.html + ')<sup>2</sup> − (' + I.html + ')<sup>2</sup> ] ' + M(dv)];
+    if (gp) L.push('= π' + INT(A.html, B.html) + ' (' + gpHTML(gp, v) + ') ' + M(dv));
+    const r = defint(gp, x => O.f(x) ** 2 - I.f(x) ** 2, a, b, A, B, v, true);
+    st('Integrate', L.concat(r.lines).join('<br>'), '= ' + (r.numeric ? fmtNum(r.val) + 'π' : valHTML(r.val, true)) + ' ≈ ' + (Math.PI * r.val).toFixed(4));
+    m.val = Math.PI * r.val; m.k = r.val; m.exact = !r.numeric && r.exact;
+  }
+  m.key = true;
+  m.res = 'Volume = ' + (m.exact ? valHTML(m.k, true) : fmtNum(m.k) + 'π') + ' ≈ ' + m.val.toFixed(4) + ' unit³';
+  m.concl = 'The volume of the solid is ' + (m.exact ? valHTML(m.k, true) : fmtNum(m.k) + 'π') + ' unit³.';
+}
+function workTrap(m){
+  const {F, a, b, A, B} = m; const n = m.s.n, h = (b - a) / n;
+  const xs = [...Array(n + 1)].map((_, k) => a + k * h), ys = xs.map(F.f);
+  m.xs = xs; m.ys = ys; m.h = h;
+  if (ys.some(y => !isFinite(y))){ m.err.f = 'The curve is not defined at one of the ordinates.'; m.bad = true; return; }
+  st('Strip width', M('h') + ' = <span class="fr"><span>' + M('b − a') + '</span><span>' + M('n') + '</span></span> = <span class="fr"><span>' + B.html + ' − ' + A.html + '</span><span>' + n + '</span></span>', M('h') + ' = ' + (isNice(h) ? valHTML(h) + approx(h) : h.toFixed(5)));
+  const rows = xs.map((x, k) => '<tr><td>' + M('x') + '<sub>' + k + '</sub> = ' + (isNice(x) ? valHTML(x) : x.toFixed(4)) + '</td><td>' + (k === 0 || k === n ? ys[k].toFixed(5) : '') + '</td><td>' + (k > 0 && k < n ? ys[k].toFixed(5) : '') + '</td></tr>').join('');
+  const s1 = ys[0] + ys[n], s2 = ys.slice(1, n).reduce((p, q) => p + q, 0);
+  st('Table of ordinates (' + (n + 1) + ' ordinates)', '<table class="tbl"><tr><th>' + M('x<sub>k</sub>') + '</th><th>First and last<br>' + M('y<sub>0</sub>, y<sub>' + n + '</sub>') + '</th><th>Remaining<br>' + M('y<sub>1</sub> … y<sub>' + (n - 1) + '</sub>') + '</th></tr>' + rows + '<tr class="tot"><td>Total</td><td>' + s1.toFixed(5) + '</td><td>' + (n > 1 ? s2.toFixed(5) : '–') + '</td></tr></table>');
+  const T = h / 2 * (s1 + 2 * s2);
+  st('Trapezoidal rule', INT(A.html, B.html) + ' ' + F.html + ' ' + M('dx') + ' ≈ <span class="fr"><span>' + M('h') + '</span><span>2</span></span>[ (' + M('y<sub>0</sub> + y<sub>' + n + '</sub>') + ') + 2(' + (n > 1 ? M('y<sub>1</sub> + … + y<sub>' + (n - 1) + '</sub>') : '0') + ') ]<br>= <span class="fr"><span>' + (isNice(h) ? valHTML(h) : h.toFixed(5)) + '</span><span>2</span></span>[ ' + s1.toFixed(5) + ' + 2(' + s2.toFixed(5) + ') ]', '≈ ' + T.toFixed(4) + ' (4 decimal places)');
+  const ex = simpson(F.f, a, b, 4000); m.exactVal = ex; m.val = T;
+  const diff = T - ex;
+  st('Compare with the exact value', 'Exact ' + INT(A.html, B.html) + ' ' + F.html + ' ' + M('dx') + ' ≈ ' + ex.toFixed(4), (Math.abs(diff) < 5e-5 ? 'Almost exactly right' : diff > 0 ? 'Overestimate by ' + Math.abs(diff).toFixed(4) : 'Underestimate by ' + Math.abs(diff).toFixed(4)));
+  m.res = INT(A.html, B.html) + ' ' + F.html + ' ' + M('dx') + ' ≈ ' + T.toFixed(4) + '   <span style="color:#9aa5d6;font-size:.85em">(exact ≈ ' + ex.toFixed(4) + ')</span>';
+  m.concl = Math.abs(diff) < 5e-5 ? 'With ' + n + ' strips the trapezoidal rule is almost exact.' : 'The trapezoidal rule ' + (diff > 0 ? 'overestimates' : 'underestimates') + ' the area here, because the tops of the trapezoids lie ' + (diff > 0 ? 'above' : 'below') + ' the curve. More strips give a better answer.';
+}
+// ---------- UI wiring ----------
+const KEYS = ['^2', 'sqrt(', 'pi', 'sin(', 'cos(', 'ln(', 'e^', '(', ')'];
+function renderKeys(){ $('keys').innerHTML = KEYS.map(k => '<button type="button" data-k="' + k + '">' + ({'^2':'x²', 'sqrt(':'√', 'pi':'π', 'e^':'eˣ', '(':'(', ')':')'}[k] || k.replace('(', '')) + '</button>').join(''); }
+let lastField = 'fIn';
+['fIn', 'gIn', 'aIn', 'bIn'].forEach(id => $(id).addEventListener('focus', () => lastField = id));
+$('keys').addEventListener('pointerdown', e => e.preventDefault());
+$('keys').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const inp = $(lastField); const k = b.dataset.k; const ins = k === '^2' ? '^2' : k; const p0 = inp.selectionStart ?? inp.value.length, p1 = inp.selectionEnd ?? p0; inp.value = inp.value.slice(0, p0) + ins + inp.value.slice(p1); inp.focus(); inp.setSelectionRange(p0 + ins.length, p0 + ins.length); inp.dispatchEvent(new Event('input')); });
+function layout(){
+  const s = S[mode];
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  { const ab = document.querySelector('#modes button[aria-pressed=true]'), nv = $('modes'); nv.scrollTo({left: ab.offsetLeft - (nv.clientWidth - ab.offsetWidth) / 2, behavior:'smooth'}); }
+  const two = mode === 'between' || (mode === 'volume' && s.kind === 'washer');
+  const v = mode === 'trap' ? 'x' : s.v, o = v === 'x' ? 'y' : 'x';
+  $('varSeg').style.display = mode === 'trap' ? 'none' : '';
+  const vb = $('varSeg').querySelectorAll('button');
+  vb[0].textContent = mode === 'volume' ? 'About the x-axis' : 'y = f(x)'; vb[1].textContent = mode === 'volume' ? 'About the y-axis' : 'x = g(y)';
+  vb.forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  $('kindSeg').style.display = mode === 'volume' ? '' : 'none';
+  $('kindSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === s.kind));
+  $('fLab').textContent = (mode === 'trap' ? 'f(x)' : o + (two ? '₁' : '')) + ' =';
+  $('gLab').textContent = o + '₂ =';
+  $('gRow').style.display = two ? '' : 'none'; $('gErr').style.display = two ? '' : 'none';
+  $('autoRow').style.display = two ? '' : 'none';
+  $('vA').textContent = v;
+  $('fIn').value = s.f; $('gIn').value = s.g || ''; $('aIn').value = s.a; $('bIn').value = s.b;
+  $('autoChk').checked = !!s.auto;
+  $('limRow').classList.toggle('dis', two && !!s.auto);
+  ['aIn', 'bIn'].forEach(id => $(id).disabled = two && !!s.auto);
+  $('nRow').style.display = mode === 'trap' ? '' : 'none'; $('nIn').value = s.n || 4; $('nv').textContent = s.n || 4;
+  $('sweepRow').style.display = mode === 'volume' ? '' : 'none'; $('sliceRow').style.display = mode === 'volume' && opt.slice ? '' : 'none';
+  $('labIn').textContent = {area:'Your region', between:'Your two curves', volume:'Your solid', trap:'Your integral'}[mode];
+  $('spin').style.display = mode === 'volume' ? '' : 'none';
+  $('hint').textContent = mode === 'volume' ? 'Drag to rotate · pinch to zoom' : 'Drag to move · pinch to zoom';
+  $('presets').innerHTML = PRE[mode].map((p, i) => '<button data-p="' + i + '"><small>' + p.t.toUpperCase() + '</small>' + p.d + '</button>').join('');
+  $('opts').innerHTML = OPTS[mode].map(([k, l]) => '<label class="chip"><input type="checkbox" data-o="' + k + '"' + (opt[k] ? ' checked' : '') + '>' + l + '</label>').join('');
+  $('cv2').style.display = mode === 'volume' ? 'none' : ''; $('three').style.display = mode === 'volume' ? '' : 'none'; $('lab3').style.display = mode === 'volume' ? '' : 'none';
+  try { history.replaceState(null, '', '#' + {area:'area', between:'between', volume:'volume', trap:'trapezoidal'}[mode]); } catch (e) {}
+  update(true);
+}
+function update(refit){
+  model = compute();
+  const e = model.err;
+  $('fErr').textContent = e.f || ''; $('gErr').textContent = e.g || ''; $('limErr').textContent = e.lim || '';
+  $('fRow').classList.toggle('bad', !!e.f); $('gRow').classList.toggle('bad', !!e.g);
+  if (model.mode === 'between' || (model.mode === 'volume' && model.s.kind === 'washer')){ if (model.A) $('aIn').value = model.s.auto ? plainNum(model.A.v) : model.s.a; if (model.B) $('bIn').value = model.s.auto ? plainNum(model.B.v) : model.s.b; }
+  if (model.bad){ $('out').innerHTML = '<div class="concl warn">Fix the input above to see the working.</div>'; $('res').innerHTML = ''; }
+  else { $('out').innerHTML = '<ol class="steps">' + model.steps.join('') + '</ol><div class="concl">' + model.concl + '</div>'; $('res').innerHTML = model.res; }
+  renderKey();
+  if (refit) { view2 = null; if (mode === 'volume') { fit3 = true; sweepT0 = performance.now(); sweepDeg = 0; built = ''; } }
+  if (mode !== 'volume' && refit) anim2 = performance.now();
+  save();
+}
+function renderKey(){
+  const k = $('key'); if (mode !== 'volume' || !model || model.bad){ k.innerHTML = ''; return; }
+  const v = model.v, o = v === 'x' ? 'y' : 'x', two = !!model.inner;
+  const it = (col, txt, line) => '<div><i class="' + (line ? 'ln' : '') + '" style="background:' + col + '"></i>' + txt + '</div>';
+  k.innerHTML = it('#ff73af', two ? 'Outer curve ' + o + '₁' : 'Curve & its solid')
+    + (two ? it('#b496ff', 'Inner curve ' + o + '₂ (hole)') : '')
+    + (opt.region ? it('#ffcd5f99', 'Flat region') : '')
+    + (opt.slice ? it('#ffcd5f', two ? 'Slice (washer)' : 'Slice (disc)') : '')
+    + it(v === 'x' ? '#ffcd5f' : '#5fe6a5', 'Axis of rotation', true);
+}
+function plainNum(x){ const q = frac(x, 60); return q ? (q[1] === 1 ? String(q[0]) : q[0] + '/' + q[1]) : (+x.toFixed(4)).toString(); }
+document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => { mode = b.dataset.m; layout(); }));
+$('varSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const s = S[mode]; if (s.v === b.dataset.v) return; s.v = b.dataset.v; const n = s.v; s.f = s.f.replace(/(?<![a-z])[xy]/g, n); if (s.g) s.g = s.g.replace(/(?<![a-z])[xy]/g, n); layout(); });
+$('kindSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.volume.kind = b.dataset.k; if (b.dataset.k === 'washer' && !S.volume.g) S.volume.g = S.volume.v === 'x' ? 'x^2' : 'y^2'; layout(); });
+let tmr = null;
+const onIn = () => { const s = S[mode]; s.f = $('fIn').value; if (s.g !== undefined || mode === 'between' || mode === 'volume') s.g = $('gIn').value; if (!$('aIn').disabled) s.a = $('aIn').value; if (!$('bIn').disabled) s.b = $('bIn').value; clearTimeout(tmr); tmr = setTimeout(() => update(false), 120); };
+['fIn', 'gIn', 'aIn', 'bIn'].forEach(id => { $(id).addEventListener('input', onIn); $(id).addEventListener('change', () => update(true)); });
+$('autoChk').addEventListener('change', () => { S[mode].auto = $('autoChk').checked; layout(); });
+$('nIn').addEventListener('input', () => { S.trap.n = +$('nIn').value; $('nv').textContent = S.trap.n; update(false); });
+$('swIn').addEventListener('input', () => { sweepT0 = 0; sweepDeg = +$('swIn').value; $('swv').textContent = sweepDeg + '°'; });
+$('slIn').addEventListener('input', () => {});
+$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; Object.assign(S[mode], JSON.parse(JSON.stringify(PRE[mode][+b.dataset.p].s))); layout(); });
+$('opts').addEventListener('change', e => { const k = e.target.dataset.o; if (!k) return; opt[k] = e.target.checked; if (k === 'slice') $('sliceRow').style.display = mode === 'volume' && opt.slice ? '' : 'none'; renderKey(); save(); });
+$('replay').addEventListener('click', () => { if (mode === 'volume'){ sweepT0 = performance.now(); sweepDeg = 0; } else anim2 = performance.now(); });
+$('resetv').addEventListener('click', () => { view2 = null; fit3 = true; if (controls){ controls.autoRotate = false; $('spin').setAttribute('aria-pressed', false); } });
+const stage = $('stage');
+function setFull(on){ stage.classList.toggle('full', on); $('full').setAttribute('aria-pressed', on); document.body.style.overflow = on ? 'hidden' : ''; }
+$('full').addEventListener('click', () => setFull(!stage.classList.contains('full')));
+addEventListener('keydown', e => { if (e.key === 'Escape') setFull(false); });
+const hideHint = () => $('hint').classList.add('off'); stage.addEventListener('pointerdown', hideHint, {once:true}); setTimeout(hideHint, 3500);
+function save(){ try { localStorage.setItem('ilab', JSON.stringify({S, opt, mode})); } catch (e) {} }
+function load(){ try { const d = JSON.parse(localStorage.getItem('ilab') || 'null'); if (!d) return; if (d.S) for (const k in S) if (d.S[k]) Object.assign(S[k], d.S[k]); if (d.opt) Object.assign(opt, d.opt); if (d.mode && S[d.mode]) mode = d.mode; } catch (e) {} }
+
+// ---------- 2D graph ----------
+const cv = $('cv2'), ctx = cv.getContext('2d');
+let view2 = null, anim2 = 0, W = 0, H = 0, DPR = 1;
+function resize(){ const r = stage.getBoundingClientRect(); W = r.width; H = r.height; DPR = Math.min(2, devicePixelRatio || 1); cv.width = W * DPR; cv.height = H * DPR; if (renderer){ renderer.setSize(W, H); camera.aspect = W / H; camera.updateProjectionMatrix(); } view2 = null; }
+addEventListener('resize', resize);
+const X = x => (x - view2.cx) * view2.s + W / 2, Y = y => H / 2 - (y - view2.cy) * view2.s;
+const iX = px => (px - W / 2) / view2.s + view2.cx, iY = py => (H / 2 - py) / view2.s + view2.cy;
+// math point for a curve value: in x-mode (t, f(t)); in y-mode (f(t), t)
+const P = (t, val, v) => v === 'x' ? [t, val] : [val, t];
+function fit2(){
+  const m = model; if (!m || m.bad){ view2 = {cx:0, cy:0, s:40}; return; }
+  const v = m.v, lo = m.a, hi = m.b; let mn = 0, mx = 0;
+  for (let i = 0; i <= 200; i++){ const t = lo + (hi - lo) * i / 200; [m.F, m.G].forEach(F => { if (!F) return; const y = F.f(t); if (isFinite(y)){ mn = Math.min(mn, y); mx = Math.max(mx, y); } }); }
+  let x0, x1, y0, y1; if (v === 'x'){ x0 = Math.min(lo, 0); x1 = Math.max(hi, 0); y0 = mn; y1 = mx; } else { y0 = Math.min(lo, 0); y1 = Math.max(hi, 0); x0 = mn; x1 = mx; }
+  const pw = Math.max(x1 - x0, .5), ph = Math.max(y1 - y0, .5);
+  const padTop = 70, padBot = 90, padX = 40;
+  const s = Math.min((W - 2 * padX) / (pw * 1.25), (H - padTop - padBot) / (ph * 1.25));
+  view2 = {s: Math.max(8, Math.min(s, 400)), cx:(x0 + x1) / 2, cy:(y0 + y1) / 2 - (padBot - padTop) / 2 / Math.max(8, Math.min(s, 400))};
+}
+function niceStep(px){ const raw = 70 / px; const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
+function draw2(now){
+  if (!view2) fit2();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+  const m = model; const st_ = niceStep(view2.s);
+  const xa = iX(0), xb = iX(W), ya = iY(H), yb = iY(0);
+  ctx.lineWidth = 1;
+  if (opt.grid){ ctx.strokeStyle = '#ffffff0d'; ctx.beginPath(); for (let x = Math.ceil(xa / st_) * st_; x <= xb; x += st_){ ctx.moveTo(X(x), 0); ctx.lineTo(X(x), H); } for (let y = Math.ceil(ya / st_) * st_; y <= yb; y += st_){ ctx.moveTo(0, Y(y)); ctx.lineTo(W, Y(y)); } ctx.stroke(); }
+  // axes
+  ctx.strokeStyle = '#8b96c8aa'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(W, Y(0)); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), H); ctx.stroke();
+  ctx.fillStyle = '#7d88bd'; ctx.font = '600 11px Poppins, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  const lbl = n => Math.abs(n) < 1e-9 ? '' : (+n.toFixed(6)).toString().replace('-', '−');
+  for (let x = Math.ceil(xa / st_) * st_; x <= xb; x += st_){ const t = lbl(x); if (t) ctx.fillText(t, X(x), Math.min(H - 70, Math.max(4, Y(0) + 5))); }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let y = Math.ceil(ya / st_) * st_; y <= yb; y += st_){ const t = lbl(y); if (t) ctx.fillText(t, Math.max(26, Math.min(W - 4, X(0) - 6)), Y(y)); }
+  ctx.font = 'italic 600 16px "Noto Serif", serif'; ctx.fillStyle = '#c9d0f2'; ctx.textAlign = 'left'; ctx.fillText('x', W - 18, Y(0) - 12); ctx.fillText('y', X(0) + 8, 14);
+  if (!m || m.bad) return;
+  const v = m.v; const p = Math.min(1, (now - anim2) / 900), ep = 1 - Math.pow(1 - p, 3);
+  const lo = m.a, hi = m.b, hiA = lo + (hi - lo) * ep;
+  const tA = v === 'x' ? xa : ya, tB = v === 'x' ? xb : yb;
+  // region fill
+  if (m.mode === 'area' || m.mode === 'between'){
+    const pieces = m.pieces || [];
+    pieces.forEach(pc => {
+      const a = pc.lo, b = Math.min(pc.hi, hiA); if (b <= a) return;
+      const N = 160; ctx.beginPath();
+      const top = m.mode === 'area' ? (t => m.F.f(t)) : (t => (pc.fTop ? m.F : m.G).f(t)), bot = m.mode === 'area' ? (() => 0) : (t => (pc.fTop ? m.G : m.F).f(t));
+      for (let i = 0; i <= N; i++){ const t = a + (b - a) * i / N; const [px, py] = P(t, top(t), v); i ? ctx.lineTo(X(px), Y(py)) : ctx.moveTo(X(px), Y(py)); }
+      for (let i = N; i >= 0; i--){ const t = a + (b - a) * i / N; const [px, py] = P(t, bot(t), v); ctx.lineTo(X(px), Y(py)); }
+      ctx.closePath(); const neg = m.mode === 'area' && pc.sign < 0;
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, neg ? '#ff7a5966' : '#ffcd5f66'); g.addColorStop(1, neg ? '#ff7a5933' : '#ffcd5f33');
+      ctx.fillStyle = g; ctx.fill();
+    });
+    // limit lines
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = '#ffcd5f88'; ctx.lineWidth = 1.5; ctx.beginPath();
+    [lo, hi].forEach(t => { if (v === 'x'){ ctx.moveTo(X(t), 0); ctx.lineTo(X(t), H); } else { ctx.moveTo(0, Y(t)); ctx.lineTo(W, Y(t)); } }); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (m.mode === 'trap'){
+    if (opt.exact){ ctx.beginPath(); for (let i = 0; i <= 200; i++){ const t = lo + (hi - lo) * i / 200; i ? ctx.lineTo(X(t), Y(m.F.f(t))) : ctx.moveTo(X(t), Y(m.F.f(t))); } ctx.lineTo(X(hi), Y(0)); ctx.lineTo(X(lo), Y(0)); ctx.closePath(); ctx.fillStyle = '#ffcd5f30'; ctx.fill(); }
+    const n = m.xs.length - 1; const shown = Math.ceil(n * ep);
+    for (let k = 0; k < shown; k++){
+      const x0 = m.xs[k], x1 = m.xs[k + 1], y0 = m.ys[k], y1 = m.ys[k + 1];
+      ctx.beginPath(); ctx.moveTo(X(x0), Y(0)); ctx.lineTo(X(x0), Y(y0)); ctx.lineTo(X(x1), Y(y1)); ctx.lineTo(X(x1), Y(0)); ctx.closePath();
+      ctx.fillStyle = k % 2 ? '#b496ff40' : '#5fd2ff40'; ctx.fill(); ctx.strokeStyle = k % 2 ? '#b496ffcc' : '#5fd2ffcc'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    if (opt.ylab && n <= 12){ ctx.font = 'italic 600 14px "Noto Serif", serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      for (let k = 0; k <= Math.min(n, shown); k++){ const yy = m.ys[k]; ctx.fillStyle = '#5fd2ff'; ctx.fillText('y' + toSub(k), X(m.xs[k]), Y(yy) - (yy >= 0 ? 8 : -22)); } }
+  }
+  // curves
+  const curve = (F, col, label) => {
+    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.beginPath(); let pen = false, last = null;
+    const N = 700; for (let i = 0; i <= N; i++){ const t = tA + (tB - tA) * i / N; const val = F.f(t); if (!isFinite(val) || Math.abs(val) > 1e4){ pen = false; continue; } const [px, py] = P(t, val, v); const sx = X(px), sy = Y(py); if (pen && last && Math.abs(sy - last) > H * 2){ pen = false; } pen ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); pen = true; last = sy; }
+    ctx.stroke();
+    if (opt.pts || m.mode === 'trap'){ // label near the right/top end of the region
+      const t = lo + (hi - lo) * .92, val = F.f(t); if (isFinite(val)){ const [px, py] = P(t, val, v); ctx.font = 'italic 600 15px "Noto Serif", serif'; ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; const tx = Math.min(W - ctx.measureText(label).width - 8, X(px) + 10); ctx.fillText(label, tx, Math.max(60, Y(py) - 8)); } }
+  };
+  const o = v === 'x' ? 'y' : 'x';
+  curve(m.F, C.f, (m.mode === 'trap' ? 'y' : o) + ' = ' + plainExpr(m.s.f));
+  if (m.G) curve(m.G, C.g, o + ' = ' + plainExpr(m.s.g));
+  // thin strip
+  if (opt.strip && (m.mode === 'area' || m.mode === 'between') && p >= 1){
+    const pc = (m.pieces || [])[0]; if (pc){
+      const t = pc.lo + (pc.hi - pc.lo) * (.5 + .3 * Math.sin(now / 1400)), w = Math.max((hi - lo) / 40, 6 / view2.s);
+      const top = m.mode === 'area' ? m.F.f(t) : Math.max(m.F.f(t), m.G.f(t)), bot = m.mode === 'area' ? 0 : Math.min(m.F.f(t), m.G.f(t));
+      const [ax, ay] = P(t - w / 2, bot, v), [bx, by] = P(t + w / 2, top, v);
+      ctx.fillStyle = '#ffcd5fcc'; ctx.fillRect(Math.min(X(ax), X(bx)), Math.min(Y(ay), Y(by)), Math.abs(X(bx) - X(ax)), Math.abs(Y(by) - Y(ay)));
+      ctx.font = 'italic 600 14px "Noto Serif", serif'; ctx.fillStyle = '#ffcd5f'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      if (v === 'x') ctx.fillText('δx', X(t), Y(Math.min(0, bot)) + 18); else { ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText('δy', X(Math.min(0, bot)) - 18, Y(t)); }
+    }
+  }
+  // intersection points
+  if (opt.pts && m.mode === 'between'){
+    (m.roots || []).forEach(r => { const val = m.F.f(r); if (!isFinite(val)) return; const [px, py] = P(r, val, v); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(px), Y(py), 5, 0, 7); ctx.fill(); ctx.fillStyle = '#dfe4ff'; ctx.font = '600 12.5px Poppins, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('(' + plainNum(px) + ', ' + plainNum(py) + ')', X(px) + 8, Y(py) - 6); });
+  }
+}
+const toSub = k => String(k).split('').map(d => '₀₁₂₃₄₅₆₇₈₉'[+d]).join('');
+// pan & zoom for 2D
+const ptrs = new Map(); let pinch0 = null;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY}); if (ptrs.size === 2){ const [a, b] = [...ptrs.values()]; pinch0 = {d:Math.hypot(a.x - b.x, a.y - b.y), s:view2.s}; } });
+cv.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId) || !view2) return; const prev = ptrs.get(e.pointerId); const cur = {x:e.clientX, y:e.clientY}; ptrs.set(e.pointerId, cur);
+  if (ptrs.size === 1){ view2.cx -= (cur.x - prev.x) / view2.s; view2.cy += (cur.y - prev.y) / view2.s; }
+  else if (ptrs.size === 2 && pinch0){ const [a, b] = [...ptrs.values()]; view2.s = Math.max(4, Math.min(2000, pinch0.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch0.d)); } });
+const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => { e.preventDefault(); if (!view2) return; const r = cv.getBoundingClientRect(); const mx = iX(e.clientX - r.left), my = iY(e.clientY - r.top); const k = Math.exp(-e.deltaY * .0015); view2.s = Math.max(4, Math.min(2000, view2.s * k)); view2.cx = mx - (e.clientX - r.left - W / 2) / view2.s; view2.cy = my + (e.clientY - r.top - H / 2) / view2.s; }, {passive:false});
+
+// ---------- 3D volume (built only when something changes, so dragging stays smooth) ----------
+let renderer = null, scene, camera, controls, grp, fit3 = true, sweepT0 = 0, sweepDeg = 360, built = '';
+const labs = new Map();
+function lab3(key, html, p, col){ let d = labs.get(key); if (!d){ d = document.createElement('div'); d.className = 'l3'; $('lab3').appendChild(d); labs.set(key, d); } d.innerHTML = html; d.style.color = col || '#dfe4ff'; d._p = p; d._used = true; }
+function init3(){
+  if (renderer || !window.THREE) return;
+  renderer = new THREE.WebGLRenderer({antialias:true, alpha:true, powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(window.innerWidth < 700 ? 1.5 : 2, devicePixelRatio || 1));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  $('three').appendChild(renderer.domElement);
+  scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(38, 1, .01, 2000);
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = .12; controls.rotateSpeed = .9; controls.zoomSpeed = .9; controls.panSpeed = .8;
+  controls.addEventListener('start', () => { $('hint').classList.add('off'); });
+  scene.add(new THREE.HemisphereLight(0xd8e2ff, 0x241640, .75));
+  const key = new THREE.DirectionalLight(0xffffff, .85); key.position.set(2, 3, 4); camera.add(key); scene.add(camera);
+  const rim = new THREE.DirectionalLight(0xa4b4ff, .35); rim.position.set(-5, -2, -4); scene.add(rim);
+  grp = new THREE.Group(); scene.add(grp);
+  resize();
+}
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+// math axes: x right, y up, z towards the viewer. About x: (t, r cos, r sin). About y: (r cos, t, -r sin)
+function revPt(v, t, r, ph){ return v === 'x' ? V3(t, r * Math.cos(ph), r * Math.sin(ph)) : V3(r * Math.cos(ph), t, -r * Math.sin(ph)); }
+function stdMat(col, see, op){ return new THREE.MeshStandardMaterial({color:col, roughness:.42, metalness:.08, side:THREE.DoubleSide, transparent:see, opacity:see ? op : 1, depthWrite:!see, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1}); }
+function surface(v, rf, lo, hi, ph, mat){
+  const nt = 72, np = Math.max(3, Math.ceil(64 * ph / (2 * Math.PI)));
+  const pos = [], idx = [];
+  for (let i = 0; i <= nt; i++){ const t = lo + (hi - lo) * i / nt; let r = rf(t); if (!isFinite(r)) r = 0; for (let j = 0; j <= np; j++){ const q = revPt(v, t, r, ph * j / np); pos.push(q.x, q.y, q.z); } }
+  for (let i = 0; i < nt; i++) for (let j = 0; j < np; j++){ const a = i * (np + 1) + j, b = a + np + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return new THREE.Mesh(g, mat);
+}
+// a flat annular sector at position t (end caps), between radii r1 and r2
+function cap(v, t, r1, r2, ph, mat){
+  const np = Math.max(3, Math.ceil(64 * ph / (2 * Math.PI))), pos = [], idx = [];
+  for (let j = 0; j <= np; j++){ const a = ph * j / np; [r1, r2].forEach(r => { const q = revPt(v, t, r, a); pos.push(q.x, q.y, q.z); }); }
+  for (let j = 0; j < np; j++){ const a = 2 * j; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return new THREE.Mesh(g, mat);
+}
+// the flat region (a cross-section) at angle ph
+function flatRegion(v, lo, hi, rOut, rIn, ph, mat){
+  const N = 80, pos = [], idx = [];
+  for (let i = 0; i <= N; i++){ const t = lo + (hi - lo) * i / N; const a = revPt(v, t, rOut(t) || 0, ph), b = revPt(v, t, rIn(t) || 0, ph); pos.push(a.x, a.y, a.z, b.x, b.y, b.z); }
+  for (let i = 0; i < N; i++){ const a = 2 * i; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return new THREE.Mesh(g, mat);
+}
+function lineObj(pts, col, op = 1, top = false){ const m = new THREE.LineBasicMaterial({color:col, transparent:op < 1 || top, opacity:op, depthTest:!top}); const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), m); if (top) l.renderOrder = 10; return l; }
+function tube(pts, col, rad){ if (pts.length < 2) return null; const c = new THREE.CatmullRomCurve3(pts); return new THREE.Mesh(new THREE.TubeGeometry(c, Math.min(120, pts.length * 2), rad, 6, false), new THREE.MeshBasicMaterial({color:col})); }
+function clear3(){ while (grp.children.length){ const c = grp.children.pop(); c.geometry && c.geometry.dispose(); c.material && c.material.dispose(); } }
+let geo = null;
+function build3(deg){
+  clear3(); labs.forEach(d => d._used = false); geo = null;
+  const m = model; if (!m || m.bad || m.mode !== 'volume') return;
+  const v = m.v, lo = m.lo, hi = m.hi, O = m.outer, I = m.inner;
+  const rO = t => O.f(t), rI = I ? (t => I.f(t)) : (() => 0);
+  let R = 0; for (let i = 0; i <= 100; i++){ const t = lo + (hi - lo) * i / 100; R = Math.max(R, Math.abs(rO(t)) || 0, Math.abs(rI(t)) || 0); }
+  const span = Math.max(hi - lo, R * 2, 1), L = Math.max(Math.abs(lo), Math.abs(hi), R) * 1.2 + .4;
+  geo = {v, lo, hi, R, span, L};
+  const ph = Math.max(.001, deg * Math.PI / 180), see = !!opt.see;
+  // axes
+  const ax = (a, b, col, name, at) => { grp.add(lineObj([a, b], col, .7)); if (opt.pts) lab3('ax' + name, name, at, '#' + col.toString(16).padStart(6, '0')); };
+  ax(V3(-L, 0, 0), V3(L, 0, 0), 0xffcd5f, 'x', V3(L * 1.06, 0, 0)); ax(V3(0, -L, 0), V3(0, L, 0), 0x5fe6a5, 'y', V3(0, L * 1.06, 0)); ax(V3(0, 0, -L), V3(0, 0, L), 0x5fd2ff, 'z', V3(0, 0, L * 1.06));
+  { const a = v === 'x' ? V3(-L, 0, 0) : V3(0, -L, 0), b = v === 'x' ? V3(L, 0, 0) : V3(0, L, 0); const tb = tube([a, b], v === 'x' ? 0xffcd5f : 0x5fe6a5, span * .006); tb && grp.add(tb); }
+  // the solid: outer surface, inner surface (hole), end caps, and cut faces when not fully turned
+  grp.add(surface(v, rO, lo, hi, ph, stdMat(0xff6fae, see, .42)));
+  if (I) grp.add(surface(v, rI, lo, hi, ph, stdMat(0x9f7dff, see, .5)));
+  const capMat = stdMat(0xd9508f, see, .42);
+  [lo, hi].forEach(t => { const a = Math.abs(rO(t)) || 0, b = I ? (Math.abs(rI(t)) || 0) : 0; if (Math.abs(a - b) > 1e-6) grp.add(cap(v, t, b, a, ph, capMat)); });
+  if (opt.region){ const fm = stdMat(0xffcd5f, deg >= 359.5, .35); grp.add(flatRegion(v, lo, hi, rO, rI, 0, fm)); if (deg < 359.5) grp.add(flatRegion(v, lo, hi, rO, rI, ph, fm.clone())); }
+  // edges that make the shape readable
+  [[lo, rO], [hi, rO]].concat(I ? [[lo, rI], [hi, rI]] : []).forEach(([t, rf]) => { const r = rf(t); if (!isFinite(r) || Math.abs(r) < 1e-6) return; const pts = []; for (let j = 0; j <= 64; j++) pts.push(revPt(v, t, r, ph * j / 64)); grp.add(lineObj(pts, 0xffffff, .55)); });
+  if (opt.rings){ for (let i = 1; i < 10; i++){ const t = lo + (hi - lo) * i / 10, r = rO(t); if (!isFinite(r) || Math.abs(r) < 1e-6) continue; const pts = []; for (let j = 0; j <= 48; j++) pts.push(revPt(v, t, r, ph * j / 48)); grp.add(lineObj(pts, 0xffffff, .2)); } }
+  // generating curves at the start (angle 0)
+  [[rO, 0xff4f9a], [I ? rI : null, 0x8a63ff]].forEach(([rf, col]) => { if (!rf) return; const pts = []; for (let i = 0; i <= 60; i++){ const t = lo + (hi - lo) * i / 60; const r = rf(t); if (isFinite(r)) pts.push(revPt(v, t, r, 0)); } const tb = tube(pts, col, span * .009); tb && grp.add(tb); });
+  // slice: drawn on top so it shows through the solid like an X-ray
+  if (opt.slice){
+    const f = +$('slIn').value, t = lo + (hi - lo) * f, r1 = Math.abs(rO(t)) || 0, r2 = Math.abs(rI(t)) || 0, ro = Math.max(r1, r2), ri = I ? Math.min(r1, r2) : 0;
+    $('slv').textContent = v + '=' + (+t.toFixed(2));
+    if (ro > 1e-6){
+      const ring = new THREE.Mesh(new THREE.RingGeometry(ri, ro, 72, 1, 0, Math.min(ph, 2 * Math.PI)), new THREE.MeshBasicMaterial({color:0xffd75f, side:THREE.DoubleSide, transparent:true, opacity:see ? .9 : .78, depthTest:false}));
+      ring.renderOrder = 9;
+      if (v === 'x'){ ring.rotation.y = Math.PI / 2; ring.position.set(t, 0, 0); } else { ring.rotation.x = -Math.PI / 2; ring.position.set(0, t, 0); }
+      grp.add(ring);
+      [ro, ri].forEach(r => { if (r < 1e-6) return; const e = []; for (let j = 0; j <= 72; j++) e.push(revPt(v, t, r, ph * j / 72)); grp.add(lineObj(e, 0xffffff, .95, true)); });
+      if (opt.pts){ const o = v === 'x' ? 'y' : 'x'; lab3('slr', I ? 'washer: ' + o + '₁ = ' + (+ro.toFixed(2)) + ', ' + o + '₂ = ' + (+ri.toFixed(2)) : 'disc: radius ' + o + ' = ' + (+ro.toFixed(2)), revPt(v, t, ro * 1.12 + span * .03, Math.min(ph, Math.PI / 2)), '#ffd75f'); }
+    }
+  }
+  if (opt.pts){ const o = v === 'x' ? 'y' : 'x'; const tl = lo + (hi - lo) * .85; lab3('fl', o + (I ? '₁' : '') + ' = ' + plainExpr(O === m.F ? m.s.f : m.s.g), revPt(v, tl, (rO(tl) || 0) + span * .07, 0), '#ff73af'); if (I){ const ti = lo + (hi - lo) * .3; lab3('gl', o + '₂ = ' + plainExpr(I === m.F ? m.s.f : m.s.g), revPt(v, ti, (rI(ti) || 0) - span * .07, 0), '#b496ff'); } }
+}
+function fitCamera(){
+  if (!geo) return; const {v, lo, hi, R, span} = geo;
+  const c = v === 'x' ? V3((lo + hi) / 2, 0, 0) : V3(0, (lo + hi) / 2, 0);
+  const size = Math.max(hi - lo, 2 * R, 1), d = size / (2 * Math.tan(camera.fov * Math.PI / 360)) * (camera.aspect < 1 ? 1.55 / camera.aspect : 1.35) + size * .4;
+  const dir = v === 'x' ? V3(.2, .3, .93).normalize() : V3(.9, .2, .4).normalize();
+  controls.target.copy(c); camera.position.copy(c).addScaledVector(dir, d);
+  camera.near = d / 100; camera.far = d * 30; camera.updateProjectionMatrix(); controls.update();
+}
+function draw3(now){
+  init3(); if (!renderer) return;
+  // sweep animation
+  if (sweepT0 > 0){ const k = Math.min(1, (now - sweepT0) / 2400); sweepDeg = 360 * (1 - Math.pow(1 - k, 2.4)); if (k >= 1){ sweepT0 = 0; sweepDeg = 360; } $('swIn').value = Math.round(sweepDeg); $('swv').textContent = Math.round(sweepDeg) + '°'; }
+  const keyStr = [model && model.steps ? model.res : 'x', model && model.v, Math.round(sweepDeg * 2), $('slIn').value, opt.region, opt.slice, opt.rings, opt.pts, opt.see].join('|');
+  if (keyStr !== built){ built = keyStr; build3(sweepDeg); }
+  if (fit3 && geo){ fit3 = false; fitCamera(); }
+  controls.update(); renderer.render(scene, camera);
+  labs.forEach(d => { if (!d._used){ d.style.display = 'none'; return; } const q = d._p.clone().project(camera); if (q.z > 1){ d.style.display = 'none'; return; } d.style.display = ''; d.style.left = ((q.x + 1) / 2 * W) + 'px'; d.style.top = ((1 - q.y) / 2 * H) + 'px'; });
+}
+$('spin').addEventListener('click', () => { if (!controls) return; controls.autoRotate = !controls.autoRotate; controls.autoRotateSpeed = 1.6; $('spin').setAttribute('aria-pressed', controls.autoRotate); });
+function frame(now){ if (mode === 'volume') draw3(now); else draw2(now); requestAnimationFrame(frame); }
+// ---------- start ----------
+renderKeys(); load();
+{ const h = location.hash.slice(1); const map = {area:'area', between:'between', volume:'volume', trapezoidal:'trap', trap:'trap'}; if (map[h]) mode = map[h]; }
+addEventListener('hashchange', () => { const map = {area:'area', between:'between', volume:'volume', trapezoidal:'trap', trap:'trap'}; const h = map[location.hash.slice(1)]; if (h && h !== mode){ mode = h; layout(); } });
+resize(); layout(); requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>

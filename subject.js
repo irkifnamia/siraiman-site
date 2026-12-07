@@ -24,9 +24,9 @@ function render(){
    try{const u=new URL(r.url,location.href);if(u.protocol==='https:'&&(['tiktok.com','www.tiktok.com','m.tiktok.com','vt.tiktok.com','vm.tiktok.com'].includes(u.hostname))){watch.href=u.href;watch.target='_blank';watch.rel='noopener noreferrer'}else{watch.removeAttribute('href')}}catch(e){watch.removeAttribute('href')}
    card.append(info,watch);results.append(card);return;
   }
-  const card=n('details');card.className='result resource-accordion';
+  const card=n('details');card.className='result resource-accordion'+(r.type==='lab'?' lab-card':'');
   const summary=n('summary');const info=n('div');info.className='resource-summary-text';
-  const tag=n('span',({infographic:'INFOGRAPHIC',solution:'WORKED EXAMPLE & SOLUTION'})[r.type]||r.type);tag.className='tag';
+  const tag=n('span',({infographic:'INFOGRAPHIC',solution:'WORKED EXAMPLE & SOLUTION',lab:'INTERACTIVE LAB'})[r.type]||r.type);tag.className='tag';
   info.append(tag,n('h3',resourceTitle(r)));summary.append(info);card.append(summary);
   const panel=n('div');panel.className='resource-panel';
   card.addEventListener('toggle',()=>{if(card.open&&!panel.dataset.loaded){populate(panel,r);panel.dataset.loaded='true'}});
@@ -43,6 +43,15 @@ function populate(body,r){
   img.onerror=()=>viewport.replaceChildren(n('p','Unable to load this infographic. Please check the image file.'));
   const download=n('a','↓ Download');download.className='image-tool download-tool';download.href=u.href;download.download=resourceTitle(r).replace(/[^a-z0-9_-]+/gi,'-')+'.'+(u.pathname.split('.').pop().match(/^(png|jpe?g|webp|gif)$/i)?.[0]||'png');download.rel='noopener';tools.append(download);
   viewport.append(img);body.append(tools,viewport);
+ }else if(r.type==='lab'&&r.url){
+  let u;try{u=new URL(r.url,location.href)}catch(e){u=null}
+  if(!u||u.origin!==location.origin){body.append(n('p','Lab unavailable.'));return}
+  const h=(r.hash&&(r.hash[sub.value]||r.hash.default))||'';if(h)u.hash=h;
+  const tools=n('div');tools.className='image-tools';
+  const open=n('a','⤢ Open full screen');open.className='image-tool';open.href=u.href;open.target='_blank';open.rel='noopener';tools.append(open);
+  if(r.description)tools.append(n('span',r.description));
+  const fr=n('iframe');fr.className='lab-frame';fr.src=u.href;fr.title=resourceTitle(r);fr.loading='lazy';fr.setAttribute('allow','fullscreen');fr.setAttribute('allowfullscreen','');
+  body.append(tools,fr);
  }else if(r.type==='solution'&&Array.isArray(r.steps)){
   r.steps.forEach(s=>{const box=n('div');box.className='step';box.append(n('strong',s.title),n('p',s.detail));body.append(box)});
  }else if(r.url){
